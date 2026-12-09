@@ -14,7 +14,7 @@
         <div class="brand-icon">G</div>
         <div>
           <h1>GPA Calculator</h1>
-          <p class="subtitle">保研科目 &amp; 全部课程加权绩点计算器（物联网工程 45 门保研清单）</p>
+          <p class="subtitle" id="header-subtitle">保研科目 &amp; 全部课程加权绩点计算器（支持物联网 / 网安 / 唐班 / 计算机）</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -28,6 +28,17 @@
         <button id="btn-add-course" class="btn btn-ghost" type="button">+ 添加课程</button>
       </div>
     </header>
+
+    <!-- Major Selector -->
+    <section class="major-bar">
+      <span class="major-label">选择保研专业方案：</span>
+      <div class="major-pills" id="major-selector">
+        <button class="major-btn active" data-major="iot" type="button">物联网工程</button>
+        <button class="major-btn" data-major="cyber" type="button">网络空间安全</button>
+        <button class="major-btn" data-major="tang" type="button">计算机（唐班）</button>
+        <button class="major-btn" data-major="cs" type="button">计算机科学与技术</button>
+      </div>
+    </section>
 
     <!-- Dropzone Banner -->
     <section id="dropzone" class="dropzone">
@@ -95,7 +106,7 @@
           已导入课程 <span class="tab-pill" id="tab-courses-count">0</span>
         </button>
         <button class="tab" data-tab="baoyan-list" type="button">
-          保研 45 门课程清单 <span class="tab-pill" id="tab-baoyan-matched">0/45</span>
+          <span id="tab-baoyan-title">保研课程清单</span> <span class="tab-pill" id="tab-baoyan-matched">0/45</span>
         </button>
         <button class="tab" data-tab="rules" type="button">
           绩点换算规则 &amp; 往届参考
@@ -152,12 +163,12 @@
     <section id="tab-baoyan-list" class="tab-panel">
       <div class="toolbar">
         <div class="filter-group" id="checklist-filter-group">
-          <button class="filter-btn active" data-check-filter="all" type="button">全部 (45)</button>
+          <button class="filter-btn active" data-check-filter="all" type="button" id="checklist-all-btn">全部 (45)</button>
           <button class="filter-btn" data-check-filter="matched" type="button">已修读</button>
           <button class="filter-btn" data-check-filter="unmatched" type="button">未修读</button>
         </div>
         <div class="toolbar-right">
-          <span class="hint-text">物联网工程 45 门保研科目（总计 110.5 学分）</span>
+          <span class="hint-text" id="checklist-hint">物联网工程 45 门保研科目（总计 110.5 学分）</span>
         </div>
       </div>
 
@@ -208,29 +219,8 @@
         </div>
 
         <div class="card">
-          <h3 class="section-title">往届保研绩点参考（23级物联网 78 人）</h3>
-          <div class="ref-stats">
-            <div class="ref-item">
-              <span class="ref-label">第 1 名</span>
-              <span class="ref-val">3.81765</span>
-            </div>
-            <div class="ref-item">
-              <span class="ref-label">第 5 名</span>
-              <span class="ref-val">3.72670</span>
-            </div>
-            <div class="ref-item">
-              <span class="ref-label">第 10 名</span>
-              <span class="ref-val">3.54118</span>
-            </div>
-            <div class="ref-item highlight">
-              <span class="ref-label">第 19 名（选拔线）</span>
-              <span class="ref-val">3.29050</span>
-            </div>
-            <div class="ref-item">
-              <span class="ref-label">中位数（第 39 名）</span>
-              <span class="ref-val">2.71900</span>
-            </div>
-          </div>
+          <h3 class="section-title" id="ref-title">往届保研绩点参考（23级物联网 78 人）</h3>
+          <div class="ref-stats" id="ref-stats"></div>
           <p class="formula-note">
             计算公式：<code>加权平均绩点 = Σ(单科绩点 × 学分) / Σ学分</code><br />
             <code>加权平均分 = Σ(单科成绩 × 学分) / Σ学分</code>
