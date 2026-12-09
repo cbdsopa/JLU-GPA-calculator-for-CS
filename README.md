@@ -2,6 +2,6 @@
 
 进入 [网站链接](https://cbdsopa.github.io/JLU-GPA-calculator-for-CS/) 以使用相应功能。
 
-## 所有功能不收集个人隐私数据，不放心可以克隆至本地自行使用，打开 index.html 即可。
+# 所有功能不收集个人隐私数据，不放心可以克隆至本地自行使用，浏览器打开 index.html 即可。
 
 本项目请勿用于个人盈利。
