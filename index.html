@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>保研绩点计算器 · GPA Calculator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">G</div>
+        <div>
+          <h1>GPA Calculator</h1>
+          <p class="subtitle">保研科目 &amp; 全部课程加权绩点计算器（物联网工程 45 门保研清单）</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <label class="btn btn-primary" for="file-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          导入成绩文件 (Excel / JSON)
+        </label>
+        <input id="file-input" type="file" accept=".json,.xlsx,.xls,.csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden />
+        <button id="btn-paste-json" class="btn btn-secondary" type="button">粘贴 JSON</button>
+        <button id="btn-export-json" class="btn btn-secondary" type="button" disabled>导出 JSON</button>
+        <button id="btn-add-course" class="btn btn-ghost" type="button">+ 添加课程</button>
+      </div>
+    </header>
+
+    <!-- Dropzone Banner -->
+    <section id="dropzone" class="dropzone">
+      <div class="dropzone-content">
+        <div class="dropzone-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </div>
+        <div class="dropzone-text">
+          <strong>拖拽教务成绩单（<code>.xlsx</code> / <code>.xls</code> / <code>.csv</code>）或 <code>.json</code> 文件到此处</strong>
+          <span>支持直接导入教务系统导出的成绩表（自动转换五级制成绩并按课程号匹配保研科目），也可点击「导出 JSON」转为项目 JSON 格式</span>
+        </div>
+        <div class="dropzone-status" id="file-status">尚未导入文件</div>
+      </div>
+    </section>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid">
+      <!-- Baoyan GPA Card -->
+      <article class="card card-accent">
+        <div class="card-header">
+          <span class="card-badge badge-primary">保研科目绩点</span>
+          <span class="card-meta" id="baoyan-count">0 门 / 0.0 学分</span>
+        </div>
+        <div class="metric-row">
+          <div class="metric-main">
+            <span class="metric-value" id="baoyan-gpa">0.00000</span>
+            <span class="metric-label">加权平均绩点 (4.0制)</span>
+          </div>
+          <div class="metric-sub">
+            <span class="metric-sub-value" id="baoyan-score">0.00</span>
+            <span class="metric-label">加权平均分</span>
+          </div>
+        </div>
+        <div class="rank-bar" id="rank-info">
+          <span>参考 23级 78 人数据：选拔线 <strong>3.29050</strong>（第 19 名），最高 <strong>3.81765</strong></span>
+        </div>
+      </article>
+
+      <!-- All Courses GPA Card -->
+      <article class="card">
+        <div class="card-header">
+          <span class="card-badge badge-neutral">全部课程绩点</span>
+          <span class="card-meta" id="all-count">0 门 / 0.0 学分</span>
+        </div>
+        <div class="metric-row">
+          <div class="metric-main">
+            <span class="metric-value" id="all-gpa">0.00000</span>
+            <span class="metric-label">加权平均绩点 (4.0制)</span>
+          </div>
+          <div class="metric-sub">
+            <span class="metric-sub-value" id="all-score">0.00</span>
+            <span class="metric-label">加权平均分</span>
+          </div>
+        </div>
+        <div class="rank-bar" id="diff-info">
+          <span>导入课程后将自动对比保研绩点与总绩点差值</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar">
+      <div class="tabs">
+        <button class="tab active" data-tab="courses" type="button">
+          已导入课程 <span class="tab-pill" id="tab-courses-count">0</span>
+        </button>
+        <button class="tab" data-tab="baoyan-list" type="button">
+          保研 45 门课程清单 <span class="tab-pill" id="tab-baoyan-matched">0/45</span>
+        </button>
+        <button class="tab" data-tab="rules" type="button">
+          绩点换算规则 &amp; 往届参考
+        </button>
+      </div>
+    </nav>
+
+    <!-- Tab 1: Imported Courses -->
+    <section id="tab-courses" class="tab-panel active">
+      <div class="toolbar">
+        <div class="filter-group" id="course-filter-group">
+          <button class="filter-btn active" data-filter="all" type="button">全部</button>
+          <button class="filter-btn" data-filter="baoyan" type="button">计入保研</button>
+          <button class="filter-btn" data-filter="non-baoyan" type="button">不计入保研</button>
+        </div>
+        <div class="toolbar-right">
+          <input id="search-input" class="input" type="search" placeholder="搜索课程名称..." />
+          <select id="sort-select" class="select">
+            <option value="default">默认顺序</option>
+            <option value="score-desc">成绩从高到低</option>
+            <option value="score-asc">成绩从低到高</option>
+            <option value="gpa-desc">绩点从高到低</option>
+            <option value="credits-desc">学分从高到低</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-center" style="width: 72px;">保研计入</th>
+              <th style="width: 56px;">#</th>
+              <th>课程名称</th>
+              <th class="col-right" style="width: 100px;">成绩</th>
+              <th class="col-right" style="width: 90px;">绩点</th>
+              <th class="col-right" style="width: 90px;">学分</th>
+              <th class="col-right" style="width: 110px;">学分绩点</th>
+              <th class="col-center" style="width: 80px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="courses-tbody">
+            <tr class="empty-row">
+              <td colspan="8">
+                暂无课程数据，请导入 <code>.json</code> 文件或点击「+ 添加课程」。
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: 46 Baoyan Courses Checklist -->
+    <section id="tab-baoyan-list" class="tab-panel">
+      <div class="toolbar">
+        <div class="filter-group" id="checklist-filter-group">
+          <button class="filter-btn active" data-check-filter="all" type="button">全部 (45)</button>
+          <button class="filter-btn" data-check-filter="matched" type="button">已修读</button>
+          <button class="filter-btn" data-check-filter="unmatched" type="button">未修读</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="hint-text">物联网工程 45 门保研科目（总计 110.5 学分）</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 56px;">#</th>
+              <th style="width: 130px;">课程代码</th>
+              <th>保研课程名称</th>
+              <th class="col-right" style="width: 95px;">标准学分</th>
+              <th class="col-center" style="width: 100px;">修读状态</th>
+              <th class="col-right" style="width: 100px;">导入成绩</th>
+              <th class="col-right" style="width: 90px;">对应绩点</th>
+            </tr>
+          </thead>
+          <tbody id="baoyan-checklist-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: Rules & Reference -->
+    <section id="tab-rules" class="tab-panel">
+      <div class="rules-grid">
+        <div class="card">
+          <h3 class="section-title">成绩—绩点换算标准（与 main.cpp 一致）</h3>
+          <table class="data-table compact">
+            <thead>
+              <tr>
+                <th>百分制成绩</th>
+                <th class="col-right">对应绩点</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>90 ~ 100</td><td class="col-right"><strong>4.0</strong></td></tr>
+              <tr><td>87 ~ 89.9</td><td class="col-right"><strong>3.7</strong></td></tr>
+              <tr><td>84 ~ 86.9</td><td class="col-right"><strong>3.3</strong></td></tr>
+              <tr><td>80 ~ 83.9</td><td class="col-right"><strong>3.0</strong></td></tr>
+              <tr><td>77 ~ 79.9</td><td class="col-right"><strong>2.7</strong></td></tr>
+              <tr><td>74 ~ 76.9</td><td class="col-right"><strong>2.3</strong></td></tr>
+              <tr><td>70 ~ 73.9</td><td class="col-right"><strong>2.0</strong></td></tr>
+              <tr><td>67 ~ 69.9</td><td class="col-right"><strong>1.7</strong></td></tr>
+              <tr><td>64 ~ 66.9</td><td class="col-right"><strong>1.3</strong></td></tr>
+              <tr><td>60 ~ 63.9</td><td class="col-right"><strong>1.0</strong></td></tr>
+              <tr><td>&lt; 60</td><td class="col-right"><strong>0.0</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">往届保研绩点参考（23级物联网 78 人）</h3>
+          <div class="ref-stats">
+            <div class="ref-item">
+              <span class="ref-label">第 1 名</span>
+              <span class="ref-val">3.81765</span>
+            </div>
+            <div class="ref-item">
+              <span class="ref-label">第 5 名</span>
+              <span class="ref-val">3.72670</span>
+            </div>
+            <div class="ref-item">
+              <span class="ref-label">第 10 名</span>
+              <span class="ref-val">3.54118</span>
+            </div>
+            <div class="ref-item highlight">
+              <span class="ref-label">第 19 名（选拔线）</span>
+              <span class="ref-val">3.29050</span>
+            </div>
+            <div class="ref-item">
+              <span class="ref-label">中位数（第 39 名）</span>
+              <span class="ref-val">2.71900</span>
+            </div>
+          </div>
+          <p class="formula-note">
+            计算公式：<code>加权平均绩点 = Σ(单科绩点 × 学分) / Σ学分</code><br />
+            <code>加权平均分 = Σ(单科成绩 × 学分) / Σ学分</code>
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Paste JSON -->
+  <div id="modal-paste" class="modal-backdrop" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>粘贴 JSON 成绩数据</h3>
+        <button class="modal-close" data-close-modal type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="paste-textarea" rows="10" placeholder='[
+  { "name": "程序设计基础", "score": "98.8", "credits": "4.0" },
+  { "name": "数据结构", "score": "95", "credits": "5.0" }
+]'></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal type="button">取消</button>
+        <button id="btn-confirm-paste" class="btn btn-primary" type="button">解析并导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Course -->
+  <div id="modal-course" class="modal-backdrop" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-course-title">添加课程</h3>
+        <button class="modal-close" data-close-modal type="button">&times;</button>
+      </div>
+      <form id="course-form" class="modal-body form-stack">
+        <label class="field">
+          <span>课程名称</span>
+          <input id="input-course-name" class="input" type="text" required placeholder="例如：数据结构" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>百分制成绩</span>
+            <input id="input-course-score" class="input" type="number" step="0.1" min="0" max="100" required placeholder="95" />
+          </label>
+          <label class="field">
+            <span>学分</span>
+            <input id="input-course-credits" class="input" type="number" step="0.5" min="0.5" max="20" required placeholder="3.5" />
+          </label>
+        </div>
+        <label class="checkbox-field">
+          <input id="input-course-baoyan" type="checkbox" />
+          <span>计入保研绩点（留空将按课程名自动判断）</span>
+        </label>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal type="button">取消</button>
+          <button class="btn btn-primary" type="submit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
